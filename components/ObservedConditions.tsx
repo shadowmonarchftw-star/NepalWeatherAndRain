@@ -10,6 +10,8 @@ import { HistoryTarget } from "@/components/StationHistoryModal";
 interface ObservedConditionsProps {
   rainStations: DHMRainStation[];
   aqiStations: AirQualityStation[];
+  // Newest timestamp BIPAD published, including readings too old to show.
+  aqiNewestReading?: string | null;
   incidents: BipadIncident[];
   onFocus?: (coords: [number, number]) => void;
   onOpenHistory?: (target: HistoryTarget) => void;
@@ -18,8 +20,9 @@ interface ObservedConditionsProps {
 
 type Tab = "rain" | "aqi" | "incidents";
 
-const fmtTime = (iso: string, lang: Language) =>
+const fmtTime = (iso: string, lang: Language, withYear = false) =>
   new Date(iso).toLocaleString(lang === "np" ? "ne-NP" : "en-US", {
+    year: withYear ? "numeric" : undefined,
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -48,6 +51,7 @@ function rainColor(mm: number | null): string {
 export default function ObservedConditions({
   rainStations,
   aqiStations,
+  aqiNewestReading = null,
   incidents,
   onFocus,
   onOpenHistory,
@@ -199,7 +203,14 @@ export default function ObservedConditions({
         <div className="mt-3.5 space-y-3">
           {aqiStations.length === 0 ? (
             <div className="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#0A0F1A] border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
-              {np ? "वायु गुणस्तर फिड उपलब्ध छैन।" : "Air quality feed unavailable."}
+              <p>{np ? "वायु गुणस्तर फिड उपलब्ध छैन।" : "Air quality feed unavailable."}</p>
+              {aqiNewestReading && (
+                <p className="mt-1">
+                  {np
+                    ? `वातावरण विभागको पछिल्लो रिडिङ ${fmtTime(aqiNewestReading, lang, true)} को हो। ३ घण्टाभन्दा पुरानो अङ्क देखाइँदैन।`
+                    : `The Department of Environment last published a reading at ${fmtTime(aqiNewestReading, lang, true)}. Readings older than 3 hours are not shown.`}
+                </p>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">

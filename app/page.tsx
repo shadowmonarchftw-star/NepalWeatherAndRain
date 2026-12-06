@@ -90,6 +90,7 @@ export default function Home() {
   const [ndrrmaAlerts, setNdrrmaAlerts] = useState<NDRRMAAlert[]>([]);
   const [rainStations, setRainStations] = useState<DHMRainStation[]>([]);
   const [aqiStations, setAqiStations] = useState<AirQualityStation[]>([]);
+  const [aqiNewestReading, setAqiNewestReading] = useState<string | null>(null);
   const [incidents, setIncidents] = useState<BipadIncident[]>([]);
   const [roads, setRoads] = useState<RoadStatus[]>([]);
   const [dhmCities, setDhmCities] = useState<{ cities: DhmCity[]; forecastIssuedAt: string | null; observedIssuedAt: string | null }>({
@@ -152,6 +153,9 @@ export default function Home() {
     setNdrrmaAlerts(ndrrma.status === "fulfilled" && Array.isArray(ndrrma.value.alerts) ? ndrrma.value.alerts : []);
     setRainStations(rain.status === "fulfilled" && Array.isArray(rain.value.stations) ? rain.value.stations : []);
     setAqiStations(aqi.status === "fulfilled" && Array.isArray(aqi.value.stations) ? aqi.value.stations : []);
+    setAqiNewestReading(
+      aqi.status === "fulfilled" && typeof aqi.value.newestReading === "string" ? aqi.value.newestReading : null
+    );
     setIncidents(inc.status === "fulfilled" && Array.isArray(inc.value.incidents) ? inc.value.incidents : []);
     setRoads(roadRes.status === "fulfilled" && Array.isArray(roadRes.value.roads) ? roadRes.value.roads : []);
     setDhmCities(
@@ -409,6 +413,7 @@ export default function Home() {
           <ObservedConditions
             rainStations={rainStations}
             aqiStations={aqiStations}
+            aqiNewestReading={aqiNewestReading}
             incidents={incidents}
             onFocus={(coords) => setMapCenterFocus(coords)}
             onOpenHistory={setHistoryTarget}
