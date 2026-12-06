@@ -4,6 +4,10 @@
  * (DHM / NDRRMA BIPAD / DoE / DHM MFD). Fails (exit 1) on any invented, altered or
  * stale value, or if a feed stops returning data.
  *
+ * Air quality: an empty station list is accepted only when BIPAD itself has
+ * no reading inside the 3-hour window. The check still fails if a fresh reading
+ * was dropped, a served value does not match, or BIPAD cannot be read.
+ *
  * Usage: BASE_URL=http://localhost:3000 node scripts/verify-data.mjs
  */
 
@@ -15,6 +19,7 @@ const SLACK = 20 * 60 * 1000; // our 5-min cache + source update interval
 
 const failures = [];
 const notes = [];
+const warnings = [];
 const fail = (feed, msg) => failures.push(`[${feed}] ${msg}`);
 const now = Date.now();
 const ageOk = (iso, maxMs) => {
@@ -87,8 +92,39 @@ await check("rain", async () => {
 
 await check("aqi", async () => {
   const [app, raw] = await Promise.all([getJson(`${BASE_URL}/api/aqi`), getJson(`${BIPAD}/pollution-stations/?limit=200`)]);
-  const byId = new Map(raw.results.map((r) => [r.id, r]));
-  if (!app.success || !app.stations?.length) return fail("aqi", "no stations returned");
+  const results = raw.results || [];
+  const byId = new Map(results.map((r) => [r.id, r]));
+  if (!app.success) return fail("aqi", "feed returned success=false");
+
+  // Same window the app uses. ageOk() adds slack only for values the app already served.
+  const appWouldServe = (r) => {
+    const coords = r.point?.coordinates;
+    if (!coords || coords.length < 2 || r.aqi == null || !Number.isFinite(r.aqi) || r.aqi < 0) return false;
+    const t = Date.parse(r.dateTime || "");
+    return Number.isFinite(t) && t <= now + 5 * 60 * 1000 && now - t <= 3 * HOUR;
+  };
+  const freshSource = results.filter(appWouldServe);
+  let newest = null;
+  for (const r of results) {
+    const t = Date.parse(r.dateTime || "");
+    if (!Number.isFinite(t) || t > now + 5 * 60 * 1000) continue;
+    if (!newest || t > newest.t) newest = { t, iso: r.dateTime };
+  }
+  if (newest && app.newestReading !== newest.iso) {
+    fail("aqi", `newestReading ${app.newestReading ?? "missing"} ≠ source ${newest.iso}`);
+  }
+
+  if (!app.stations?.length) {
+    if (freshSource.length) {
+      return fail("aqi", `source has ${freshSource.length} fresh stations but the app returned none`);
+    }
+    const when = newest ? newest.iso : "no timestamp";
+    warnings.push(
+      `aqi: Department of Environment via BIPAD has no reading within 3h (newest ${when}). The app returned no stations and did not serve the stale values.`
+    );
+    return;
+  }
+
   let exact = 0;
   for (const s of app.stations) {
     const r = byId.get(s.id);
@@ -227,6 +263,11 @@ await check("station history", async () => {
 
 console.log(`Data check against ${BASE_URL}`);
 notes.forEach((n) => console.log("  ✓ " + n));
+warnings.forEach((w) => {
+  // stdout, so this stays ahead of the final summary in the Actions log.
+  console.log("  ! " + w);
+  if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Air quality source is stale::${w}`);
+});
 if (failures.length) {
   console.error(`\n${failures.length} problem(s):`);
   failures.slice(0, 100).forEach((f) => console.error("  ✗ " + f));

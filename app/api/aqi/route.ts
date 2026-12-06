@@ -29,9 +29,19 @@ export async function GET() {
     const raw: BipadPollutionStation[] = data.results || [];
     const now = Date.now();
     let staleCount = 0;
+    // Newest timestamp the source actually published. Far-future stamps are entry
+    // errors, same rule as isFresh, and are not reported as the last reading.
+    let newestReading: string | null = null;
+    let newestMs = Number.NEGATIVE_INFINITY;
     const stations: AirQualityStation[] = [];
 
     for (const s of raw) {
+      const publishedMs = s.dateTime ? Date.parse(s.dateTime) : NaN;
+      if (Number.isFinite(publishedMs) && publishedMs <= now + 5 * 60 * 1000 && publishedMs > newestMs) {
+        newestMs = publishedMs;
+        newestReading = s.dateTime as string;
+      }
+
       const coords = s.point?.coordinates;
       if (!coords || coords.length < 2) continue;
       if (s.aqi == null || !Number.isFinite(s.aqi) || s.aqi < 0) continue;
@@ -64,6 +74,8 @@ export async function GET() {
         count: stations.length,
         totalStations: raw.length,
         staleCount,
+        // Newest timestamp BIPAD published, including readings too old to display.
+        newestReading,
         timestamp: new Date().toISOString(),
         stations,
       },
