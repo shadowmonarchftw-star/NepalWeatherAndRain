@@ -5,6 +5,7 @@ import { LocateFixed, Waves, Gauge, Wind, ShieldAlert, MapPin } from "lucide-rea
 import { DHMRiverStation } from "@/app/api/dhm/route";
 import { DHMRainStation, AirQualityStation, NDRRMAAlert, DistrictWeatherSummary } from "@/lib/types";
 import { Language } from "@/lib/translations";
+import { fmtTemp, todayMin } from "@/lib/temperature";
 import { RoadStatus } from "@/app/api/roads/route";
 
 interface NearMeProps {
@@ -234,7 +235,11 @@ export default function NearMe({ rivers, rainStations, aqiStations, alerts, road
                 <>
                   <b>{np ? result.district.item.nepaliName : result.district.item.districtName}</b>
                   <br />
-                  {np ? "आजको पूर्वानुमान" : "Forecast today"}: <b>{result.district.item.total24hRain} mm</b>
+                  {np ? "अहिले" : "Now"}: <b>{fmtTemp(result.district.item.current.temperature)}°C</b>
+                  {" · "}
+                  {np ? "आजको न्यूनतम" : "low today"}: <b>{fmtTemp(todayMin(result.district.item))}°</b>
+                  {" · "}
+                  {np ? "वर्षा" : "rain"}: <b>{result.district.item.total24hRain} mm</b>
                 </>,
                 np ? "जिल्ला केन्द्रसम्मको दूरी " + km(result.district.km) : `${km(result.district.km)} to district centre`,
                 [result.district.item.lat, result.district.item.lon]
