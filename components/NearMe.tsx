@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { LocateFixed, Waves, Gauge, Wind, ShieldAlert, MapPin } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { LocateFixed, Waves, Gauge, Wind, ShieldAlert, MapPin, Thermometer } from "lucide-react";
 import { DHMRiverStation } from "@/app/api/dhm/route";
 import { DHMRainStation, AirQualityStation, NDRRMAAlert, DistrictWeatherSummary } from "@/lib/types";
 import { Language } from "@/lib/translations";
-import { fmtTemp, todayMin } from "@/lib/temperature";
+import { fmtTemp } from "@/lib/temperature";
+import SourceTag from "@/components/SourceTag";
 import { RoadStatus } from "@/app/api/roads/route";
 
 interface NearMeProps {
@@ -20,6 +21,16 @@ interface NearMeProps {
 }
 
 const ALERT_RADIUS_KM = 25;
+
+type HereTemperature = {
+  now: number;
+  low: number | null;
+  high: number | null;
+};
+
+function asTemp(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
 
 function distanceKm(a: [number, number], b: [number, number]): number {
   const R = 6371;
@@ -42,7 +53,43 @@ function nearest<T>(items: T[], here: [number, number], coords: (t: T) => [numbe
 export default function NearMe({ rivers, rainStations, aqiStations, alerts, roads = [], districts, onFocus, lang = "en" }: NearMeProps) {
   const [here, setHere] = useState<[number, number] | null>(null);
   const [status, setStatus] = useState<"idle" | "locating" | "denied" | "error">("idle");
+  const [hereTemp, setHereTemp] = useState<HereTemperature | null>(null);
+  const [tempStatus, setTempStatus] = useState<"idle" | "loading" | "error">("idle");
   const np = lang === "np";
+
+  // The coordinates go only to Open-Meteo, from this browser, for this forecast.
+  useEffect(() => {
+    if (!here) return;
+    const [lat, lon] = here;
+    const ac = new AbortController();
+    setTempStatus("loading");
+    setHereTemp(null);
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      "&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min" +
+      "&timezone=Asia%2FKathmandu&forecast_days=1";
+    fetch(url, { signal: ac.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        const now = asTemp(data?.current?.temperature_2m);
+        if (now == null) throw new Error("Open-Meteo returned no temperature");
+        setHereTemp({
+          now,
+          low: asTemp(data?.daily?.temperature_2m_min?.[0]),
+          high: asTemp(data?.daily?.temperature_2m_max?.[0]),
+        });
+        setTempStatus("idle");
+      })
+      .catch((err) => {
+        if (err?.name === "AbortError") return;
+        setHereTemp(null);
+        setTempStatus("error");
+      });
+    return () => ac.abort();
+  }, [here]);
 
   const locate = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -108,8 +155,8 @@ export default function NearMe({ rivers, rainStations, aqiStations, alerts, road
           <h3 className="text-sm sm:text-base font-bold tracking-tight">{np ? "मेरो नजिक" : "Near Me"}</h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {np
-              ? "तपाईंको स्थान यही उपकरणमा मात्र प्रयोग हुन्छ, कहीँ पठाइँदैन।"
-              : "Your location is used only on this device and is never sent anywhere."}
+              ? "स्थान यो साइटमा बचत हुँदैन। तापक्रमका लागि अक्षांश/देशान्तर Open-Meteo मा मात्र पठाइन्छ।"
+              : "This site does not store your location. The coordinates are sent only to Open-Meteo to read the temperature there."}
           </p>
         </div>
         <button
@@ -180,6 +227,27 @@ export default function NearMe({ rivers, rainStations, aqiStations, alerts, road
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {tile(
+              <Thermometer className="w-3.5 h-3.5 text-[#0284C7]" />,
+              np ? "यहीँको तापक्रम" : "Temperature here",
+              tempStatus === "error" ? (
+                <span className="text-amber-700 dark:text-amber-400">
+                  {np ? "यो स्थानको तापक्रम उपलब्ध छैन।" : "Temperature at this location is unavailable."}
+                </span>
+              ) : !hereTemp ? (
+                np ? "तापक्रम पढ्दै…" : "Reading temperature…"
+              ) : (
+                <div>
+                  <SourceTag kind="model" source="Open-Meteo" lang={lang} />
+                  <div className="mt-1 text-lg font-black tabular-nums leading-none">{fmtTemp(hereTemp.now)}°C</div>
+                  <div className="mt-1">
+                    {np ? "आज" : "Today"} {fmtTemp(hereTemp.low)}° – {fmtTemp(hereTemp.high)}°
+                  </div>
+                </div>
+              ),
+              np ? "तपाईंको स्थानको मोडेल पूर्वानुमान" : "Model forecast for your location",
+              here ?? undefined
+            )}
             {result.river &&
               tile(
                 <Waves className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />,
@@ -235,11 +303,7 @@ export default function NearMe({ rivers, rainStations, aqiStations, alerts, road
                 <>
                   <b>{np ? result.district.item.nepaliName : result.district.item.districtName}</b>
                   <br />
-                  {np ? "अहिले" : "Now"}: <b>{fmtTemp(result.district.item.current.temperature)}°C</b>
-                  {" · "}
-                  {np ? "आजको न्यूनतम" : "low today"}: <b>{fmtTemp(todayMin(result.district.item))}°</b>
-                  {" · "}
-                  {np ? "वर्षा" : "rain"}: <b>{result.district.item.total24hRain} mm</b>
+                  {np ? "आजको पूर्वानुमान" : "Forecast today"}: <b>{result.district.item.total24hRain} mm</b>
                 </>,
                 np ? "जिल्ला केन्द्रसम्मको दूरी " + km(result.district.km) : `${km(result.district.km)} to district centre`,
                 [result.district.item.lat, result.district.item.lon]
