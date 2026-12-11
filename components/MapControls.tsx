@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { CloudRain, Radio, Cloud, Waves, Play, Pause, Layers, Satellite, Gauge, Wind, Map as MapIcon } from "lucide-react";
+import { CloudRain, Radio, Cloud, Waves, Play, Pause, Layers, Satellite, Gauge, Wind, Thermometer, Map as MapIcon } from "lucide-react";
 import { Language, TRANSLATIONS } from "@/lib/translations";
 
-export type MapLayerType = "precipitation" | "observed" | "aqi" | "radar" | "satellite" | "rivers";
+export type MapLayerType = "precipitation" | "temperature" | "observed" | "aqi" | "radar" | "satellite" | "rivers";
 export type ForecastTimeWindow = "24h" | "48h" | "72h";
 export type BasemapType = "dark" | "satellite" | "osm";
 
@@ -65,6 +65,18 @@ export default function MapControls({
           >
             <CloudRain className="w-3.5 h-3.5" />
             <span>{t.layerRain}</span>
+          </button>
+
+          <button
+            onClick={() => onChangeLayer("temperature")}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border flex-shrink-0 touch-manipulation ${
+              activeLayer === "temperature"
+                ? "bg-[#003893] text-white border-blue-400 shadow-xs"
+                : "bg-slate-100 dark:bg-[#162035] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-[#1E293B]"
+            }`}
+          >
+            <Thermometer className="w-3.5 h-3.5" />
+            <span>{lang === "np" ? "तापक्रम" : "Temperature"}</span>
           </button>
 
           {/* Measured rainfall from DHM gauges */}
@@ -184,6 +196,12 @@ export default function MapControls({
               {lang === "np" ? "Open-Meteo मोडेल पूर्वानुमान (मापन होइन)" : "Open-Meteo model forecast (not measured)"}
             </span>
           </div>
+        ) : activeLayer === "temperature" ? (
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            {lang === "np"
+              ? "अहिलेको तापक्रम, Open-Meteo मोडेल (DHM मापन होइन)। रङ पढ्न सजिलो बनाउन हो, चेतावनी तह होइन।"
+              : "Temperature now, Open-Meteo model (not a DHM measurement). Colours are only for reading the map, not a warning level."}
+          </span>
         ) : activeLayer === "radar" ? (
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-start">
             <button

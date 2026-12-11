@@ -87,6 +87,13 @@ export default function HowToRead({ lang }: { lang: Language }) {
             : ". These groups are this site's way of describing amounts, not DHM warning levels."}
         </Item>
 
+        <Item title={np ? "तापक्रम" : "Temperature"}>
+          {np
+            ? "जिल्लाको अहिलेको तापक्रम र आजको न्यूनतम/अधिकतम Open-Meteo मोडेल पूर्वानुमान हो, DHM को चेतावनी होइन। नक्शाको रङ अङ्क छुट्याउन मात्र हो। सहर तालिकाको अधिकतम/न्यूनतम र माथिको “सबैभन्दा चिसो मापन” DHM ले प्रकाशित गरेको मापन हो। "
+            : "A district’s temperature now, and today’s low and high, are an Open-Meteo model forecast, not a DHM warning. Map colours only make the number easier to read. The max/min in the city table, and “Coldest measured low”, are the values DHM published. "}
+          {link("https://dhm.gov.np/mfd", "dhm.gov.np/mfd")}
+        </Item>
+
         <Item title={np ? "वायु गुणस्तर (AQI)" : "Air quality (AQI)"}>
           {np
             ? "AQI अङ्क र रङ वातावरण विभाग (DoE) ले प्रकाशित गरेजस्तै। अङ्क जति ठूलो, हावा उति खराब। "
