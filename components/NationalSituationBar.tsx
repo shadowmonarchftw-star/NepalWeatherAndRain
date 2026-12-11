@@ -40,6 +40,10 @@ export default function NationalSituationBar({
   ).length;
 
   return (
+    <div className="space-y-2">
+      <h2 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white">
+        {lang === "np" ? "वर्षा" : "Rain"}
+      </h2>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
       {/* KPI 1: Peak Rainfall */}
       <div
@@ -127,6 +131,7 @@ export default function NationalSituationBar({
           {ndrrmaAlerts.filter((a) => a.referenceType === "rain").length} {lang === "np" ? "भारी वर्षा" : "Heavy rain"}
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -345,7 +345,7 @@ export default function Home() {
           <HowToRead lang={lang} />
         </section>
 
-        {/* Near me: nearest gauges and alerts (location stays on device) */}
+        {/* Near me: temperature at the user's coordinates, plus nearest gauges */}
         <section>
           <NearMe
             rivers={dhmRivers}
