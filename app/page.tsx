@@ -12,6 +12,7 @@ import DhmForecastCard from "@/components/DhmForecastCard";
 import NearMe from "@/components/NearMe";
 import HowToRead from "@/components/HowToRead";
 import DhmCityWeather from "@/components/DhmCityWeather";
+import WinterTemperatures from "@/components/WinterTemperatures";
 import StationHistoryModal, { HistoryTarget } from "@/components/StationHistoryModal";
 import { RoadStatus } from "@/app/api/roads/route";
 import { DhmCityWeather as DhmCity } from "@/app/api/dhm-cities/route";
@@ -309,6 +310,22 @@ export default function Home() {
 
       {/* Main Content Dashboard */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5 space-y-3.5 sm:space-y-5">
+        <WinterTemperatures
+          districts={districtsData}
+          cities={dhmCities.cities}
+          observedIssuedAt={dhmCities.observedIssuedAt}
+          lang={lang}
+          onFocusDistrict={(dId) => {
+            const d = districtsData.find((x) => x.districtId === dId);
+            if (d) {
+              setMapCenterFocus([d.lat, d.lon]);
+              setSelectedDistrictId(dId);
+              setDistrictInUrl(dId);
+            }
+          }}
+          onFocusCoords={(coords) => setMapCenterFocus(coords)}
+        />
+
         {/* 2. Top At-A-Glance National Situation Bar */}
         <section>
           <NationalSituationBar
