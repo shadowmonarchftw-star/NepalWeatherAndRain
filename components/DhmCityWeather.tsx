@@ -5,6 +5,7 @@ import { MapPin, ChevronDown } from "lucide-react";
 import { DhmCityWeather as City } from "@/app/api/dhm-cities/route";
 import { Language } from "@/lib/translations";
 import SourceTag from "@/components/SourceTag";
+import { fmtTemp } from "@/lib/temperature";
 
 interface Props {
   cities: City[];
@@ -71,6 +72,32 @@ export default function DhmCityWeather({ cities, forecastIssuedAt, observedIssue
           <SourceTag kind="measured" source="DHM" time={observedIssuedAt} lang={lang} />
         </div>
       </div>
+
+      {cities.length > 0 && (() => {
+        const withMin = cities.filter((c) => c.observed?.minTemp != null);
+        const withMax = cities.filter((c) => c.observed?.maxTemp != null);
+        const cold = withMin.reduce<City | null>((best, c) => (!best || (c.observed!.minTemp as number) < (best.observed!.minTemp as number) ? c : best), null);
+        const warm = withMax.reduce<City | null>((best, c) => (!best || (c.observed!.maxTemp as number) > (best.observed!.maxTemp as number) ? c : best), null);
+        if (!cold && !warm) return null;
+        const label = (c: City) => (np && c.nepaliName ? c.nepaliName.trim() : c.name);
+        return (
+          <p className="mt-2.5 text-xs text-slate-600 dark:text-slate-300">
+            {cold && (
+              <>
+                {np ? "मापन न्यूनतम" : "Measured low"}{" "}
+                <b className="tabular-nums">{fmtTemp(cold.observed?.minTemp)}°C</b> {label(cold)}
+              </>
+            )}
+            {cold && warm && " · "}
+            {warm && (
+              <>
+                {np ? "मापन अधिकतम" : "Measured high"}{" "}
+                <b className="tabular-nums">{fmtTemp(warm.observed?.maxTemp)}°C</b> {label(warm)}
+              </>
+            )}
+          </p>
+        );
+      })()}
 
       {cities.length === 0 ? (
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">

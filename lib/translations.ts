@@ -93,8 +93,8 @@ export const TRANSLATIONS = {
     ndrrmaFocusMap: "Focus on Map →",
 
     // 77 Districts Explorer
-    explorerTitle: "77 Districts Rain & Forecast Explorer",
-    explorerSubtitle: "Click any district to view 72h hourly rain curves and flood assessments",
+    explorerTitle: "77 Districts: Temperature & Rain",
+    explorerSubtitle: "Current temperature, today's low and high, and the rain forecast. Click a district for the hourly detail.",
     searchPlaceholder: "Search district, city, or river...",
     noDistrictsFound: "No districts found matching",
     allDistricts: "All 77 Districts",
@@ -221,8 +221,8 @@ export const TRANSLATIONS = {
     ndrrmaFocusMap: "नक्शामा हेर्नुहोस् →",
 
     // 77 Districts Explorer
-    explorerTitle: "७७ वटै जिल्लाको वर्षा तथा पूर्वानुमान",
-    explorerSubtitle: "जिल्लामा क्लिक गरी ७२ घण्टे वर्षाको वक्ररेखा र बाढी मूल्याङ्कन हेर्नुहोस्",
+    explorerTitle: "७७ जिल्ला: तापक्रम तथा वर्षा",
+    explorerSubtitle: "अहिलेको तापक्रम, आजको न्यूनतम र अधिकतम, र वर्षा पूर्वानुमान। विस्तृत विवरणका लागि जिल्लामा क्लिक गर्नुहोस्।",
     searchPlaceholder: "जिल्ला, शहर वा नदीको नाम खोज्नुहोस्...",
     noDistrictsFound: "कुनै जिल्ला फेला परेन",
     allDistricts: "सबै ७७ जिल्ला",

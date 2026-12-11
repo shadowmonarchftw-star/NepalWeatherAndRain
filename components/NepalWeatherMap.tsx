@@ -10,6 +10,7 @@ import { RoadStatus } from "@/app/api/roads/route";
 import { Language, TRANSLATIONS } from "@/lib/translations";
 import SourceTag from "@/components/SourceTag";
 import { RAIN_BAND_LABEL } from "@/lib/alertCalculator";
+import { fmtTemp, temperatureColor, TEMPERATURE_LEGEND, todayMax, todayMin } from "@/lib/temperature";
 import { NEPAL_RIVER_SYSTEMS } from "@/data/nepalRivers";
 import { Maximize2, Minimize2, Crosshair, Satellite, ChevronUp, ChevronDown } from "lucide-react";
 
@@ -435,11 +436,15 @@ export default function NepalWeatherMap({
           ? district.total48hRain
           : district.total72hRain;
 
+      const showingTemp = activeLayer === "temperature";
       let fillColor = "#10B981"; // Emerald
       let borderColor = "#059669";
       let pulseClass = "";
 
-      if (rainMm >= 100) {
+      if (showingTemp) {
+        fillColor = temperatureColor(district.current.temperature);
+        borderColor = "#FFFFFF";
+      } else if (rainMm >= 100) {
         fillColor = "#C51D34"; // Official Flag Crimson
         borderColor = "#FFFFFF";
         pulseClass = "beacon-pulse";
@@ -495,12 +500,20 @@ export default function NepalWeatherMap({
             <span style="font-weight: 600; color: ${textPrimary};">${district.provinceName}</span>
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
-            <span style="color: ${textSecondary};">${timeWindow} ${lang === "np" ? "वर्षा:" : "Rain:"}</span>
-            <span style="font-weight: 800; color: ${fillColor}; font-size: 14px;">${rainMm} mm</span>
+            <span style="color: ${textSecondary};">${lang === "np" ? "अहिले:" : "Now:"}</span>
+            <span style="font-weight: 800; color: ${temperatureColor(district.current.temperature)}; font-size: 14px;">${fmtTemp(district.current.temperature)}°C</span>
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
-            <span style="color: ${textSecondary};">${lang === "np" ? "तापक्रम:" : "Temp:"}</span>
-            <span style="color: ${textPrimary}; font-weight: 600;">${district.current.temperature}°C</span>
+            <span style="color: ${textSecondary};">${lang === "np" ? "आज न्यून / अधिक:" : "Today low / high:"}</span>
+            <span style="color: ${textPrimary}; font-weight: 600;">${fmtTemp(todayMin(district))}° / ${fmtTemp(todayMax(district))}°</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+            <span style="color: ${textSecondary};">${lang === "np" ? "आर्द्रता · हावा:" : "Humidity · wind:"}</span>
+            <span style="color: ${textPrimary}; font-weight: 600;">${district.current.relativeHumidity}% · ${district.current.windSpeed} km/h</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+            <span style="color: ${textSecondary};">${timeWindow} ${lang === "np" ? "वर्षा:" : "Rain:"}</span>
+            <span style="font-weight: 800; color: ${showingTemp ? textPrimary : fillColor}; font-size: 14px;">${rainMm} mm</span>
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
             <span style="color: ${textSecondary};">${lang === "np" ? "उचाइ:" : "Elevation:"}</span>
@@ -686,7 +699,11 @@ export default function NepalWeatherMap({
           className="sm:hidden px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#0F172A]/95 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-800 dark:text-slate-100 shadow-md flex items-center gap-1.5 backdrop-blur-md active:scale-95 touch-manipulation"
         >
           <span className="w-2 h-2 rounded-full bg-[#C51D34] animate-pulse" />
-          <span>{lang === "np" ? "वर्षा संकेत" : "Rain Legend"}</span>
+          <span>
+            {activeLayer === "temperature"
+              ? lang === "np" ? "तापक्रम" : "Temperature"
+              : lang === "np" ? "वर्षा संकेत" : "Rain Legend"}
+          </span>
           {isLegendExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
         </button>
 
@@ -700,6 +717,8 @@ export default function NepalWeatherMap({
             <span>
               {activeLayer === "aqi"
                 ? "AQI"
+                : activeLayer === "temperature"
+                ? lang === "np" ? "अहिलेको तापक्रम" : "Temperature now"
                 : activeLayer === "observed"
                 ? lang === "np" ? "मापन वर्षा (२४ घण्टा)" : "Measured rain (24h)"
                 : `${lang === "np" ? "पूर्वानुमान वर्षा" : "Forecast rain"} (${timeWindow})`}
@@ -719,6 +738,8 @@ export default function NepalWeatherMap({
                   ["#FFFF00", "51 – 100", lang === "np" ? "मध्यम" : "Moderate"],
                   ["#00E400", "0 – 50", lang === "np" ? "राम्रो" : "Good"],
                 ]
+              : activeLayer === "temperature"
+              ? TEMPERATURE_LEGEND.map((b) => [b.color, b.range, ""])
               : [
                   ["#C51D34", "> 100 mm", lang === "np" ? "धेरै भारी" : "Very heavy"],
                   ["#F59E0B", "50 – 100 mm", lang === "np" ? "भारी" : "Heavy"],
@@ -729,7 +750,7 @@ export default function NepalWeatherMap({
               <div key={range} className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full border border-white/50 flex-shrink-0" style={{ backgroundColor: color }} />
                 <span>
-                  {range} ({label})
+                  {label ? `${range} (${label})` : range}
                 </span>
               </div>
             ))}

@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, MapPin, CloudRain, Mountain, Gauge } from "lucide-react";
+import { Search, MapPin, CloudRain, Mountain, Gauge, Thermometer } from "lucide-react";
 import { DistrictWeatherSummary, ObservedDistrictRain } from "@/lib/types";
 import { Language, TRANSLATIONS } from "@/lib/translations";
 import SourceTag from "@/components/SourceTag";
 import { RAIN_BAND_LABEL } from "@/lib/alertCalculator";
+import { fmtTemp, temperatureColor, todayMax, todayMin } from "@/lib/temperature";
 
 interface DistrictSelectorProps {
   districts: DistrictWeatherSummary[];
@@ -25,6 +26,7 @@ export default function DistrictSelector({
   const [searchTerm, setSearchTerm] = useState("");
   const [activeProvinceId, setActiveProvinceId] = useState(0);
   const [alertFilter, setAlertFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"coldNow" | "lowToday" | "warmNow" | "rain">("coldNow");
   const t = TRANSLATIONS[lang];
 
   const PROVINCE_TABS = [
@@ -39,7 +41,7 @@ export default function DistrictSelector({
   ];
 
   const filteredDistricts = useMemo(() => {
-    return districts.filter((d) => {
+    const list = districts.filter((d) => {
       if (activeProvinceId !== 0 && d.provinceId !== activeProvinceId) return false;
       if (alertFilter !== "all" && d.rainBand !== alertFilter) return false;
       if (searchTerm.trim() !== "") {
@@ -53,7 +55,20 @@ export default function DistrictSelector({
       }
       return true;
     });
-  }, [districts, activeProvinceId, alertFilter, searchTerm]);
+    const value = (d: DistrictWeatherSummary) => {
+      if (sortBy === "lowToday") return todayMin(d);
+      if (sortBy === "rain") return d.total24hRain;
+      return d.current.temperature;
+    };
+    return [...list].sort((a, b) => {
+      const av = value(a);
+      const bv = value(b);
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return sortBy === "warmNow" || sortBy === "rain" ? bv - av : av - bv;
+    });
+  }, [districts, activeProvinceId, alertFilter, searchTerm, sortBy]);
 
   return (
     <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-3.5 sm:p-5 shadow-sm dark:shadow-lg text-slate-900 dark:text-white transition-colors">
@@ -140,6 +155,32 @@ export default function DistrictSelector({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1 mb-3">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+          {lang === "np" ? "क्रम" : "Sort"}
+        </span>
+        {(
+          [
+            ["coldNow", lang === "np" ? "अहिले चिसो" : "Coldest now"],
+            ["lowToday", lang === "np" ? "आजको न्यूनतम" : "Lowest today"],
+            ["warmNow", lang === "np" ? "अहिले न्यानो" : "Warmest now"],
+            ["rain", lang === "np" ? "धेरै वर्षा" : "Most rain"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setSortBy(id)}
+            className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase transition-all whitespace-nowrap touch-manipulation ${
+              sortBy === id
+                ? "bg-[#003893] text-white"
+                : "bg-slate-100 dark:bg-[#0A0F1A] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* District Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 max-h-[460px] overflow-y-auto pr-1">
         {filteredDistricts.length === 0 ? (
@@ -186,6 +227,23 @@ export default function DistrictSelector({
                     <span>{lang === "np" ? d.districtName : d.nepaliName}</span>
                     <span className="text-slate-500 dark:text-slate-400 font-medium">{d.provinceName.split(" ")[0]}</span>
                   </div>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-2 mb-2">
+                  <span
+                    className="text-lg font-black tabular-nums leading-none"
+                    style={{ color: temperatureColor(d.current.temperature) }}
+                    title={lang === "np" ? "अहिलेको तापक्रम (Open-Meteo मोडेल)" : "Temperature now (Open-Meteo model)"}
+                  >
+                    {fmtTemp(d.current.temperature)}°
+                  </span>
+                  <span className="text-[10px] tabular-nums text-slate-500 dark:text-slate-400 text-right">
+                    <Thermometer className="w-3 h-3 inline-block mr-0.5 align-text-bottom" />
+                    {lang === "np" ? "आज" : "Today"}{" "}
+                    <b className="text-slate-700 dark:text-slate-200">{fmtTemp(todayMin(d))}°</b>
+                    <span className="mx-0.5">–</span>
+                    <b className="text-slate-700 dark:text-slate-200">{fmtTemp(todayMax(d))}°</b>
+                  </span>
                 </div>
 
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
